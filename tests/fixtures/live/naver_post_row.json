@@ -1,0 +1,22 @@
+{
+  "type": "post",
+  "stockCode": "005930",
+  "stockName": "삼성전자",
+  "market": "KOSPI",
+  "postId": "100000001",
+  "url": "https://m.stock.naver.com/domestic/stock/005930/discussion/100000001",
+  "title": "PLACEHOLDER 제목",
+  "text": "PLACEHOLDER 본문",
+  "writtenAt": "2026-12-08T15:49:51+09:00",
+  "author": "AUTHOR_PLACEHOLDER",
+  "authorProfileId": "PROFILE_ID_PLACEHOLDER",
+  "isHolderVerified": false,
+  "views": 1,
+  "likes": 0,
+  "dislikes": 0,
+  "imageCount": 0,
+  "imageUrl": null,
+  "postType": "normal",
+  "isCleanbotPassed": true,
+  "scrapedAt": "2026-12-08T06:49:53.992Z"
+}

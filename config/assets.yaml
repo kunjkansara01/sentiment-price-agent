@@ -1,0 +1,94 @@
+# Everything that is not a secret lives here.
+lookback_days: 10        # social window; the model trains only on bars inside it
+bar_interval: 1h         # 1h or 1d
+max_charge_usd_per_run: 1.3   # hard Apify spend cap for each actor run
+apify_budget_usd: 4.0         # total across all runs, tracked in data/apify_spend.json
+
+news:
+  results_per_asset: 5
+  decay_hours: 24        # half-life-style decay constant for news sentiment
+
+model:
+  n_folds: 4
+  min_train_rows: 60     # fewer labelled rows than this -> naive baseline only
+
+llm:
+  batch_size: 5          # small batches fit a local model's 4k context (Ollama default)
+  max_chars: 400         # per post, sent to the LLM
+  timeout_seconds: 120   # per request
+  max_minutes: 60        # per run; once used up, remaining texts use the keyword analyzer
+
+exchanges:
+  HKEX:
+    timezone: Asia/Hong_Kong
+    session_close: "16:00"
+    sources:
+      - kind: lihkg
+        role: forum
+        actor_id: claude_code_reviewer/lihkg-scraper-en
+        max_items: 20            # threads per search keyword; $0.002 each (19 keywords: $0.77 max)
+      - kind: telegram
+        role: chat
+        actor_id: automation-lab/telegram-scraper
+        max_items: 250           # messages per channel; $0.00087 each (2 channels: $0.44 max)
+        channels:                # public channel usernames, without @
+          - StockIntelligence
+          - StockIntelligenceNews
+    assets:
+      - ticker: 0700.HK
+        name: Tencent
+        keywords: ["騰訊", "腾讯", "Tencent"]   # no bare "700": live data matched only unrelated numbers
+        cashtags: ["$0700", "$700"]
+      - ticker: 9988.HK
+        name: Alibaba
+        keywords: ["阿里巴巴", "阿里", "Alibaba", "9988"]
+        cashtags: ["$9988", "$BABA"]
+      - ticker: 3690.HK
+        name: Meituan
+        keywords: ["美團", "美团", "Meituan", "3690"]
+        cashtags: ["$3690"]
+      - ticker: 1810.HK
+        name: Xiaomi
+        keywords: ["小米", "Xiaomi", "1810"]
+        cashtags: ["$1810"]
+      - ticker: 0005.HK
+        name: HSBC
+        keywords: ["滙豐", "匯豐", "汇丰", "HSBC"]
+        cashtags: ["$0005", "$HSBC"]
+
+  KRX:
+    timezone: Asia/Seoul
+    session_close: "15:30"
+    sources:
+      - kind: naver
+        role: forum
+        actor_id: hgservices/naver-stock-discussion-scraper
+        max_items: 100           # newest posts per stock; $0.0025 each (5 stocks: $1.26 max)
+      - kind: telegram
+        role: chat
+        actor_id: automation-lab/telegram-scraper
+        max_items: 250           # messages per channel; $0.00087 each (2 channels: $0.44 max)
+        channels:
+          - YeouidoStory2
+          - corevalue
+    assets:
+      - ticker: 005930.KS
+        name: Samsung Electronics
+        keywords: ["삼성전자", "삼전", "Samsung Electronics", "005930"]
+        cashtags: ["$005930"]
+      - ticker: 000660.KS
+        name: SK hynix
+        keywords: ["SK하이닉스", "하이닉스", "SK hynix", "000660"]
+        cashtags: ["$000660"]
+      - ticker: 373220.KS
+        name: LG Energy Solution
+        keywords: ["LG에너지솔루션", "엘지에너지솔루션", "LG엔솔", "LG Energy Solution", "373220"]
+        cashtags: ["$373220"]
+      - ticker: 035420.KS
+        name: NAVER
+        keywords: ["네이버", "NAVER", "035420"]
+        cashtags: ["$035420"]
+      - ticker: 005380.KS
+        name: Hyundai Motor
+        keywords: ["현대차", "현대자동차", "Hyundai Motor", "005380"]
+        cashtags: ["$005380"]
