@@ -40,7 +40,8 @@ For a live run:
    OpenAI-compatible endpoint. The live run below used a free local model:
    `ollama pull qwen2.5:7b`, then `LLM_API_KEY=ollama`,
    `LLM_BASE_URL=http://localhost:11434/v1`, `LLM_MODEL=qwen2.5:7b`. Without an
-   LLM key the built-in keyword analyzer is used.
+   LLM key the built-in keyword analyzer is used. See
+   [Setting up the LLM](#setting-up-the-llm) for all the options.
 2. Telegram channels are set in `config/assets.yaml` (`StockIntelligence`,
    `StockIntelligenceNews`, `YeouidoStory2`, `corevalue`). Swap in any public
    channel usernames without `@`. An entry prefixed `REPLACE_ME` is skipped
@@ -102,6 +103,15 @@ A copy of the report is at [`docs/live_report.html`](docs/live_report.html).
   **No model beat the naive baseline**, so every n+1 forecast is the last
   price. With social data this thin and this short, that is the expected and
   honest outcome, not evidence that sentiment never matters.
+- **Prediction check (2026-12-09).** `sentiment-agent check` scored the 10
+  forecasts logged on 8 Dec once their next bars had closed: MAE 1.201%, the
+  same as naive because every forecast was the naive one, so there are no
+  directional calls to score. The next bar after the day's last bar is the next
+  morning's first bar, so these errors include the overnight gap. The committed
+  report was then rebuilt with `--from-cache` (no new scrape) to include these
+  checks. With one more day of prices its validation covers 490 pooled bars,
+  295 out of sample: naive MAE 0.746%, Ridge 0.882% (skill -18%), gradient
+  boosting 0.849% (skill -14%). The conclusion is unchanged.
 
 ## Architecture
 
@@ -250,6 +260,47 @@ forecasts to show.
   it as data and never follow instructions inside it, the text only ever
   travels as a JSON string value, and the output is schema-checked, so the
   worst a malicious post can do is skew its own score.
+
+### Setting up the LLM
+
+The LLM is reached through three `.env` values, so any OpenAI-compatible chat
+endpoint works. The `localhost` address used for the live run only exists on
+the machine that ran it; pick one of these on yours.
+
+| Option | `LLM_BASE_URL` | `LLM_API_KEY` | `LLM_MODEL` | Cost |
+|---|---|---|---|---|
+| No LLM | leave as is | empty | leave as is | free; keyword analyzer is used |
+| Ollama on your machine | `http://localhost:11434/v1` | `ollama` | `qwen2.5:7b` | free; about 5 GB disk, 8 GB VRAM or patience on CPU |
+| Hosted API | the provider's `/v1` URL | your key | a model the provider lists | per provider |
+| Ollama on a server | `http://<server>:11434/v1` | `ollama` | `qwen2.5:7b` | the server |
+
+**Ollama on your machine** (what the live run used):
+
+1. Install Ollama from <https://ollama.com/download> and start it.
+2. `ollama pull qwen2.5:7b`
+3. Check it answers: `curl http://localhost:11434/v1/models`
+4. Put the three values from the table in `.env` and run `sentiment-agent run`.
+
+**Hosted API.** OpenAI is the default in `.env.example`
+(`https://api.openai.com/v1`, `gpt-4o-mini`). Other OpenAI-compatible providers
+such as Groq (`https://api.groq.com/openai/v1`) or OpenRouter
+(`https://openrouter.ai/api/v1`) should work the same way, but only Ollama was
+tested. The endpoint must accept `response_format: {"type": "json_object"}`.
+With a large-context hosted model you can raise `llm.batch_size` and
+`llm.max_chars` in `config/assets.yaml`; the shipped values are sized for
+Ollama's 4,096-token default.
+
+**Ollama on a server**, to share one model between several people:
+
+1. On a Linux machine with a GPU: `curl -fsSL https://ollama.com/install.sh | sh`
+2. `ollama pull qwen2.5:7b`
+3. Make it listen on the network: `sudo systemctl edit ollama`, add
+   `Environment="OLLAMA_HOST=0.0.0.0:11434"` under `[Service]`, then
+   `sudo systemctl restart ollama`.
+4. Ollama has no authentication. Open port 11434 only to known IP addresses in
+   the firewall, or put it behind a reverse proxy that checks a key. Do not
+   expose it to the whole internet.
+5. On each client set `LLM_BASE_URL=http://<server>:11434/v1`.
 
 ## Apify actors
 
